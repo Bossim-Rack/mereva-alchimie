@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "api:publier": "cd ../../../../palais-gourmandises && npm run api:publier",
-    "site:publier": "node outils/publier-site.mjs"
+    "site:publier": "node outils/publier-site.mjs",
+    "produits:importer": "cd ../../../../palais-gourmandises/api && npx wrangler d1 execute tavernes --remote --yes --file \"../../Skyrim/Echope/Alchimie/Mereva alchimie/outils/produits-herbe-a-chat.sql\""
   },
   "engines": {
     "node": ">=18"

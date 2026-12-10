@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=mxgupygv">
+  <link rel="stylesheet" href="style.css?v=mxgvbce0">
   <title>Méréva Alchimie</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
@@ -196,21 +196,21 @@
           <h2>Compagnons de l'officine</h2>
           <div class="tableau-wrap">
                 <table>
-                  <thead><tr><th>Nom</th><th>Rôle</th><th class="num">Ventes</th><th class="num">Potions</th><th class="num">Base</th><th class="num">Prime</th><th class="num">Salaire</th></tr></thead>
+                  <thead><tr><th>Nom</th><th>Rôle</th><th class="num">Ventes</th><th class="num">Potions</th><th class="num">Base</th><th class="num">Part</th><th class="num">Salaire</th></tr></thead>
                   <tbody id="t-employes"></tbody>
                 </table>
               </div>
           <p class="discret" style="margin-bottom:0" id="t-regle"></p>
         </div>
         <div class="page" id="pr-page">
-          <h2>Prime de la semaine</h2>
+          <h2>Part des vendeurs</h2>
           <div class="ligne-champs">
-            <div class="champ large"><label for="pr-curseur">Part du bénéfice versée en prime</label><input id="pr-curseur" type="range" min="0" max="100" step="1"></div>
+            <div class="champ large"><label for="pr-curseur">Part de ses propres ventes reversée à chaque vendeur</label><input id="pr-curseur" type="range" min="0" max="100" step="1"></div>
             <div class="champ pr-champ-taux"><label for="pr-taux">%</label><input id="pr-taux" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
             <div class="champ intendant-seul" style="flex:0 0 auto"><button class="bouton" id="pr-appliquer">Appliquer</button></div>
           </div>
           <ul class="cs-lignes" id="pr-lignes"></ul>
-          <div class="cs-net"><span class="titre">Prime par compagnon</span><span class="chiffre" id="pr-part">–</span></div>
+          <div class="cs-net"><span class="titre" id="pr-titre-part">Reste pour la propriétaire</span><span class="chiffre" id="pr-part">–</span></div>
           <p class="discret petit-texte" id="pr-note" style="margin:10px 0 0"></p>
         </div>
       </div>
@@ -673,8 +673,8 @@
     tout();
   })();
 </script>
-<script src="config.js?v=mxgupygv"></script>
+<script src="config.js?v=mxgvbce0"></script>
 <script src="serveur.js"></script>
-<script src="app.js?v=mxgupygv"></script>
+<script src="app.js?v=mxgvbce0"></script>
 </body>
 </html>

@@ -15,14 +15,15 @@ const DONNEES_PARAMETRES = [
   ['debut_semaine', '07/12/2026', 'Date du lundi de la semaine en cours (jj/mm/aaaa)'],
   ['tresorerie_initiale', 0, 'Coffre de départ'],
   ['loyer_hebdo', 0, 'Loyer déduit automatiquement chaque semaine'],
-  ['taux_prime', 0.20, 'Part du bénéfice reversée en prime, partagée à égalité (0.20 = 20 %)'],
+  ['taux_prime', 0.5, 'Part de ses propres ventes reversée à chaque vendeur (0.5 = 50 %)'],
+  ['proprietaire', 'Mereva', 'Propriétaire : reçoit tout le reste du solde de la semaine'],
   ['taux_taxe', 0, 'Taxe sur le bénéfice final (0 = aucune)'],
   ['objectif_brut', 0, 'Minimum de bénéfice brut visé par semaine (ventes − achats − dépenses)']
 ];
 
 // nom, rôle, salaire de base, citoyenneté hebdo, actif — premier compte : il choisit son mot de passe à la 1re connexion
 const DONNEES_EMPLOYES = [
-  ['Méréva', 'Maîtresse alchimiste', 0, 0, true]
+  ['Mereva', 'Maîtresse alchimiste', 0, 0, true]
 ];
 
 // Ingrédients : nom, famille, prix (achat/rachat), stock, demande, racheté aux joueurs ?, prix de revente (0 = pas revendu)

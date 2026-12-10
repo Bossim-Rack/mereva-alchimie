@@ -387,7 +387,7 @@ function modifierTauxPrime_(p) {
     verifierEmploye_(p.employe);
     const t = nombre_(p.taux_pct);
     if (String(p.taux_pct === undefined ? '' : p.taux_pct).trim() === '' || t < 0 || t > 100) {
-      throw new Error('La prime doit être comprise entre 0 et 100 % du bénéfice.');
+      throw new Error('La part des ventes doit être comprise entre 0 et 100 %.');
     }
     setParam_('taux_prime', Math.round(t) / 100);
     return getDonneesInitiales_();
@@ -805,9 +805,9 @@ function modifierMouvement_(p) {
 //  TRÉSORERIE
 //  brut      = ventes − achats − dépenses diverses
 //  charges   = loyer + citoyenneté de chaque employé actif (automatiques)
-//  prime     = taux_prime × (brut − charges − salaires de base), si positif, partagée à égalité
-//  salaire   = salaire de base + part de prime
-//  bénéfice  = brut − charges − salaires ; taxe éventuelle ; solde = bénéfice − taxe
+//  vendeurs  : salaire = salaire de base + taux_prime (50 %) de SES ventes de la semaine
+//  Mereva    : salaire = tout ce qui reste (brut − charges − salaires des vendeurs − taxe), si positif
+//  (la propriétaire est le paramètre « proprietaire » ; le solde de la semaine est donc 0, ou négatif en cas de perte)
 // ============================================================
 function semaineCourante_() {
   return nombre_(getParam_('semaine_courante')) || 1;
@@ -835,27 +835,28 @@ function calculerSemaine_(semaine) {
     .forEach(e => chargesListe.push({ libelle: 'Citoyenneté — ' + e.nom, montant: nombre_(e.citoyennete) }));
   const charges = chargesListe.reduce((s, c) => s + c.montant, 0);
 
-  const bases = employes.reduce((s, e) => s + nombre_(e.salaire_base), 0);
-  const avantPrime = brut - charges - bases;
-  // Prime répartie en parts entières égales ; le reste éventuel reste dans le coffre
-  const part = employes.length ? Math.floor(Math.max(0, avantPrime) * tauxPrime / employes.length) : 0;
-  const prime = part * employes.length;
-
+  const proprio = sansAccents_(String(getParam_('proprietaire') || 'Mereva'));
+  const estProprio = e => sansAccents_(e.nom) === proprio;
   const parEmploye = employes.map(e => {
     const sesVentes = mvts.filter(m => m.employe === e.nom && (m.type === 'VENTE' || m.type === 'ANNUL_VENTE'));
     const ca = sesVentes.reduce((s, m) => s + nombre_(m.montant), 0);
     const nbOps = new Set(sesVentes.filter(m => m.type === 'VENTE').map(m => m.id)).size;
     const fabrique = mvts.filter(m => m.employe === e.nom && (m.type === 'FABRICATION' || m.type === 'ANNUL_FABRICATION'))
       .reduce((s, m) => s + nombre_(m.quantite), 0);
+    // vendeur : sa part de ses propres ventes (arrondie à l'unité inférieure) ; la propriétaire : calculée plus bas
+    const part = estProprio(e) ? 0 : Math.floor(Math.max(0, ca) * tauxPrime);
     return {
-      nom: e.nom, role: e.role, ventes: arrondi_(ca), nb_ventes: nbOps, potions_fabriquees: fabrique,
-      base: nombre_(e.salaire_base), prime: arrondi_(part), salaire: arrondi_(nombre_(e.salaire_base) + part)
+      nom: e.nom, role: e.role, ventes: arrondi_(ca), nb_ventes: nbOps, potions_fabriquees: fabrique, proprietaire: estProprio(e),
+      base: nombre_(e.salaire_base), prime: part, salaire: arrondi_(nombre_(e.salaire_base) + part)
     };
   });
-
+  const prime = arrondi_(parEmploye.reduce((s, e) => s + e.prime, 0));   // total des parts des vendeurs
+  const avantProprio = arrondi_(brut - charges - parEmploye.reduce((s, e) => s + e.salaire, 0));
+  const taxe = arrondi_(Math.max(0, avantProprio) * taux);
+  const reste = arrondi_(Math.max(0, avantProprio - taxe));
+  parEmploye.filter(e => e.proprietaire).forEach((e, i) => { if (i === 0) { e.prime = reste; e.salaire = arrondi_(e.base + reste); } });
   const salaires = arrondi_(parEmploye.reduce((s, e) => s + e.salaire, 0));
   const benefice = arrondi_(brut - charges - salaires);
-  const taxe = arrondi_(Math.max(0, benefice) * taux);
   const solde = arrondi_(benefice - taxe);
 
   const anciennes = lire_('Semaines').reduce((s, w) => s + nombre_(w.solde), 0);

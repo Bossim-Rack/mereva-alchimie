@@ -880,16 +880,16 @@ const libelleSansProduit = m => { const n = String(m.note || ''); return /^Remis
       carte('ACHATS & DÉPENSES', nb(t.achats) + nb(t.depenses), { detail:
         ligne('Achats et rachats', t.achats) + ligne('Dépenses diverses', t.depenses) }) +
       carte('CHARGES FIXES', t.charges_fixes, { detail: ligne('Loyer', loyer) + ligne('Citoyenneté', nb(t.charges_fixes) - loyer) }) +
-      carte('SALAIRES', t.salaires, { detail: ligne('dont primes', t.prime) }) +
+      carte('SALAIRES', t.salaires, { detail: ligne('dont parts des vendeurs', t.prime) + ligne('dont propriétaire', nb(t.salaires) - nb(t.prime) - (t.employes || []).reduce((s, e) => s + nb(e.base), 0)) }) +
       carte('TAXE' + (t.taux_taxe ? ' (' + Math.round(t.taux_taxe * 100) + ' %)' : ''), t.taxe, { detail: ligne('Bénéfice avant taxe', t.benefice, signe(t.benefice)) }) +
       carte('SOLDE SEMAINE', t.solde, { signe: true, detail: ligne('Après charges, salaires et taxe') });
 
     $('t-employes').innerHTML = t.employes.length ? t.employes.map(e =>
-      '<tr><td>' + echapper(e.nom) + '</td><td class="discret">' + echapper(e.role) + '</td><td class="num">' + chiffre(e.ventes) +
+      '<tr><td>' + echapper(e.nom) + (e.proprietaire ? ' <span class="discret petit-texte">(propriétaire)</span>' : '') + '</td><td class="discret">' + echapper(e.role) + '</td><td class="num">' + chiffre(e.ventes) +
       '</td><td class="num">' + e.potions_fabriquees + '</td><td class="num">' + chiffre(e.base) + '</td><td class="num">' + chiffre(e.prime) +
       '</td><td class="num chiffre">' + chiffre(e.salaire) + '</td></tr>').join('')
       : '<tr><td colspan="7" class="vide">Aucun employé actif.</td></tr>';
-    $('t-regle').textContent = 'Montants en ' + (S.donnees.parametres.monnaie || 'septims') + '. Salaire = salaire de base + part égale de la prime (voir « Prime de la semaine »).';
+    $('t-regle').textContent = 'Montants en ' + (S.donnees.parametres.monnaie || 'septims') + '. Chaque vendeur reçoit son salaire de base + ' + Math.round(nb(t.taux_prime) * 100) + ' % de ses propres ventes ; la propriétaire reçoit tout le reste du solde de la semaine (après charges, vendeurs et taxe).';
 
     $('d-liste').innerHTML =
       t.liste_charges.map(c => '<tr class="auto"><td>' + echapper(c.libelle) + '</td><td>automatique</td><td class="num">' + monnaie(c.montant) + '</td></tr>').join('') +
@@ -1304,9 +1304,9 @@ const libelleSansProduit = m => { const n = String(m.note || ''); return /^Remis
     L.push({ k: 'l', t: 'Loyer', v: -nb(b.loyer) });
     L.push({ k: 'l', t: 'Citoyenneté', v: -citoyennete });
     b.citoyennete.filter(c => c.nom).forEach(c => L.push({ k: 'p', t: c.nom, v: -nb(c.montant) }));
-    L.push({ k: 'l', t: 'Salaires (prime comprise)', v: -nb(b.total_salaires) });
+    L.push({ k: 'l', t: 'Salaires (vendeurs et propriétaire)', v: -nb(b.total_salaires) });
     b.salaires.forEach(s => L.push({ k: 'p', v: -nb(s.total),
-      t: s.nom + (s.base !== undefined ? ' · base ' + chiffre(s.base) + ' + prime ' + chiffre(s.prime) : '') }));
+      t: s.nom + (s.base !== undefined ? ' · base ' + chiffre(s.base) + ' + part ' + chiffre(s.prime) : '') }));
     L.push({ k: 's' });
     L.push({ k: 'l', t: 'Bénéfice avant taxe', v: b.benefice, gras: true });
     L.push({ k: 'l', t: 'Taxe' + (tauxTaxe ? ' (' + chiffre(Math.round(tauxTaxe)) + ' %)' : ''), v: -nb(b.taxe) });
@@ -1393,19 +1393,18 @@ const libelleSansProduit = m => { const n = String(m.note || ''); return /^Remis
     toast('Bilan de la semaine ' + d.semaine + ' téléchargé.', 'succes');
   }
 
-  // ---------- Prime de la semaine ----------
-  /** Calcul identique au serveur : (brut − charges − salaires de base) × % , partagé en parts entières égales. */
+  // ---------- Part des vendeurs ----------
+  /** Calcul identique au serveur : chaque vendeur touche pct % de ses ventes ; la propriétaire, tout le reste. */
   function calculPrime(pct) {
     const t = S.donnees.tresorerie, emps = t.employes || [];
+    const vendeurs = emps.filter(e => !e.proprietaire);
+    const parts = vendeurs.reduce((s, e) => s + Math.floor(Math.max(0, nb(e.ventes)) * pct / 100), 0);
     const bases = emps.reduce((s, e) => s + nb(e.base), 0);
-    const avant = nb(t.brut) - nb(t.charges_fixes) - bases;
-    const n = emps.length;
-    const cagnotte = Math.max(0, avant) * pct / 100;
-    const part = n ? Math.floor(cagnotte / n) : 0;
-    const total = part * n;
-    const benefice = nb(t.brut) - nb(t.charges_fixes) - bases - total;
-    const taxe = Math.round(Math.max(0, benefice) * nb(t.taux_taxe) * 100) / 100;
-    return { avant, n, part, total, reste: Math.floor(cagnotte) - total, solde: benefice - taxe, taxe };
+    const avant = nb(t.brut) - nb(t.charges_fixes) - bases - parts;
+    const taxe = Math.round(Math.max(0, avant) * nb(t.taux_taxe) * 100) / 100;
+    const reste = Math.max(0, avant - taxe);
+    const proprio = emps.find(e => e.proprietaire);
+    return { parts, avant, taxe, reste, proprio, n: vendeurs.length, solde: proprio ? Math.min(0, avant - taxe) : avant - taxe };
   }
 
   function afficherPrime() {
@@ -1427,14 +1426,16 @@ const libelleSansProduit = m => { const n = String(m.note || ''); return /^Remis
     const signe = v => (v >= 0 ? 'positif' : 'negatif');
     const ligne = (libelle, valeur, classe) => '<li><span>' + libelle + '</span><span class="chiffre ' + (classe || '') + '">' + valeur + '</span></li>';
     $('pr-lignes').innerHTML =
-      ligne('Bénéfice avant prime <span class="discret petit-texte">(après loyer, citoyenneté, salaires de base)</span>', monnaie(p.avant), signe(p.avant)) +
-      ligne('Cagnotte à ' + pct + ' %', monnaie(p.total)) +
-      (p.reste > 0 ? ligne('Reste au coffre <span class="discret petit-texte">(arrondi)</span>', monnaie(p.reste)) : '') +
-      ligne('Solde de la semaine <span class="discret petit-texte">(après prime et taxe)</span>', monnaie(p.solde), signe(p.solde));
-    $('pr-part').innerHTML = chiffre(p.part) + ' <small>' + m + '</small>';
-    let note;
-    if (p.avant <= 0) note = 'Pas encore de bénéfice cette semaine : pas de prime, quel que soit le pourcentage.';
-    else note = p.n + ' compagnon' + (p.n > 1 ? 's' : '') + ' — chacun reçoit la même part, en plus de son salaire de base.';
+      ligne('Bénéfice brut <span class="discret petit-texte">(ventes − achats − dépenses)</span>', monnaie(t.brut), signe(nb(t.brut))) +
+      ligne('Charges fixes <span class="discret petit-texte">(loyer, citoyenneté)</span>', monnaie(-nb(t.charges_fixes) || 0), nb(t.charges_fixes) ? 'negatif' : '') +
+      ligne('Parts des vendeurs à ' + pct + ' % de leurs ventes', monnaie(-p.parts || 0), p.parts ? 'negatif' : '') +
+      (p.taxe ? ligne('Taxe', monnaie(-p.taxe), 'negatif') : '') +
+      ligne('Solde de la semaine <span class="discret petit-texte">(après le salaire de la propriétaire)</span>', monnaie(p.solde), signe(p.solde));
+    $('pr-titre-part').textContent = 'Reste pour ' + (p.proprio ? p.proprio.nom : 'la propriétaire');
+    $('pr-part').innerHTML = chiffre(p.reste) + ' <small>' + m + '</small>';
+    let note = p.n ? p.n + ' vendeur' + (p.n > 1 ? 's' : '') + ' : chacun touche ' + pct + ' % de ce qu\'il a vendu lui-même cette semaine.' : 'Pas encore d\'autre vendeur que la propriétaire.';
+    if (!p.proprio) note += ' Aucune propriétaire active (paramètre « proprietaire ») : le reste reste au coffre.';
+    else if (p.avant - p.taxe < 0) note += ' La semaine est en perte : rien pour ' + p.proprio.nom + ', la perte sort du coffre.';
     if (pct !== actuel) note += ' Simulation à ' + pct + ' % (enregistré : ' + actuel + ' %).' + (intendant ? ' Cliquez sur « Appliquer » pour le garder.' : ' Seuls les intendants peuvent le changer.');
     else note += ' Les semaines déjà clôturées ne changent pas.';
     $('pr-note').textContent = note;
@@ -1446,7 +1447,7 @@ const libelleSansProduit = m => { const n = String(m.note || ''); return /^Remis
     if (v === '' || nb(v) < 0 || nb(v) > 100) return toast('Le pourcentage doit être compris entre 0 et 100 %.', 'erreur');
     const pct = Math.round(nb(v));
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
-    const ok = await agir('modifierTauxPrime', [{ employe: employe(), taux_pct: pct }], 'Prime réglée à ' + pct + ' % du bénéfice.');
+    const ok = await agir('modifierTauxPrime', [{ employe: employe(), taux_pct: pct }], 'Part des vendeurs réglée à ' + pct + ' % de leurs ventes.');
     if (ok) chargerStats();
   }
 
@@ -1969,7 +1970,7 @@ const libelleSansProduit = m => { const n = String(m.note || ''); return /^Remis
           ligne('Loyer', w.loyer, -1) +
           (w.citoyennete ? ligne('Citoyenneté', w.citoyennete, -1) : '') +
           ligne('Taxe', w.taxe, -1) +
-          ligne('Salaires (primes comprises)', w.salaires, -1) +
+          ligne('Salaires (vendeurs et propriétaire)', w.salaires, -1) +
         '</ul>' +
         '<div class="cs-net"><span class="titre">Bénéfice net</span><span class="chiffre ' + (w.benefice_net >= 0 ? 'positif' : 'negatif') + '">' +
           (w.benefice_net < 0 ? '− ' : '') + chiffre(Math.abs(w.benefice_net)) + ' <small>' + echapper(m) + '</small></span></div>' +
