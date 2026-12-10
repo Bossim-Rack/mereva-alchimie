@@ -1,0 +1,14 @@
+{
+  "name": "mereva-alchimie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Méréva Alchimie (mécanique de L'Herbe à Chat) : site sur GitHub Pages (docs/) + branche « alchimie » du serveur Cloudflare des tavernes (publié depuis le dossier palais-gourmandises).",
+  "type": "module",
+  "scripts": {
+    "api:publier": "cd ../../../../palais-gourmandises && npm run api:publier",
+    "site:publier": "node outils/publier-site.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

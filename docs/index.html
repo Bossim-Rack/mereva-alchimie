@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=mxgupygv">
+  <title>Méréva Alchimie</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body class="public">
+  <header>
+    <div class="barre">
+      <div class="blason" aria-hidden="true">⚗</div>
+      <div class="enseigne">
+        <div class="titre-boutique">
+          <h1 id="nom-boutique">Méréva Alchimie</h1>
+          <button type="button" class="bouton-stylo" id="modifier-nom" title="Modifier le nom de la boutique" aria-label="Modifier le nom de la boutique"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+        </div>
+        <div class="discret" id="sous-titre">Registre de l'officine</div>
+      </div>
+      <div class="pastilles">
+        <span class="pastille">Semaine <b id="p-semaine">–</b> <span class="discret" id="p-periode"></span></span>
+        <span class="pastille">Coffre <b id="p-tresor">–</b></span>
+        <select id="choix-employe" class="pastille" style="width:auto" aria-label="Compagnon connecté" hidden></select>
+        <span class="pastille" id="p-moi" hidden></span>
+<label class="pastille intendant-seul" id="p-pour" title="Enregistrer ventes, achats, fabrications, dépenses et commandes au nom d'un autre compagnon">Au nom de <select id="pour-nom" aria-label="Enregistrer au nom de"></select></label>
+        <button type="button" class="bouton fantome petit" id="b-deconnexion" hidden>Déconnexion</button>
+        <button type="button" class="bouton petit" id="b-connexion">Se connecter</button>
+      </div>
+    </div>
+    <nav id="onglets">
+      <button data-vue="comptes"><span class="glyphe">⚜</span>Nos comptes</button>
+      <button data-vue="comptoir" class="actif"><span class="glyphe">⚖</span>Comptoir</button>
+      <button data-vue="reserve"><span class="glyphe">❖</span>Réserve</button>
+      <button data-vue="tresor"><span class="glyphe">☉</span>Trésor</button>
+      <button data-vue="clientele"><span class="glyphe">❦</span>Commandes</button>
+      <button data-vue="stats"><span class="glyphe">◈</span>Statistiques</button>
+      <button data-vue="chroniques"><span class="glyphe">☽</span>Chroniques</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ====== NOS COMPTES (page publique) ====== -->
+    <section class="vue" id="vue-comptes">
+      <div class="entete-page">
+        <h2>Nos comptes</h2>
+        <span class="discret petit-texte">Une carte par semaine, la plus récente à gauche · faites défiler pour les semaines passées</span>
+      </div>
+      <div class="grille-comptes" id="nc-liste"></div>
+    </section>
+    
+    <!-- ====== COMPTOIR (ventes) ====== -->
+    <section class="vue active" id="vue-comptoir">
+      <div class="grille-comptoir">
+        <div class="page">
+          <h2>Comptoir de vente</h2>
+          <div class="champ">
+            <label for="v-client">Client (facultatif — choisissez-le d'abord pour appliquer sa remise)</label>
+            <input id="v-client" list="v-clients" autocomplete="off" placeholder="Ex. : Taverne de la Porte Nocturne, un garde…">
+            <datalist id="v-clients"></datalist>
+            <div class="discret petit-texte" id="v-remise" style="margin-top:4px"></div>
+          </div>
+          <div class="ligne-champs">
+            <div class="champ large">
+              <label for="v-produit">Produit</label>
+              <select id="v-produit"></select>
+            </div>
+            <div class="champ">
+              <label for="v-qte">Quantité</label>
+              <input id="v-qte" type="number" min="1" value="1">
+            </div>
+            <div class="champ">
+              <label for="v-prix">Prix unitaire</label>
+              <input id="v-prix" type="number" min="0" step="0.01">
+            </div>
+            <div class="champ" style="flex:0 0 auto">
+              <button class="bouton fantome" id="v-ajouter">+ Ajouter</button>
+            </div>
+          </div>
+          <div class="discret" id="v-dispo" style="margin-top:6px"></div>
+<div class="effets-produit" id="v-effets" hidden></div>
+          <div class="panier"><table><tbody id="v-panier"></tbody></table></div>
+          <div class="total"><span class="titre">Total à encaisser</span><span class="chiffre" id="v-total">0</span></div>
+<div class="ligne-champs v-ajust">
+  <div class="champ"><label for="v-encaisse">Montant encaissé</label><input id="v-encaisse" type="number" min="0" step="0.01" inputmode="decimal" placeholder="= total"></div>
+  <div class="champ large"><span class="discret petit-texte" id="v-ecart"></span></div>
+</div>
+          <button class="bouton plein vert" id="v-valider">Sceller la vente</button>
+        </div>
+        <div class="page">
+          <h2>Approvisionnement</h2>
+          <div class="bascule" id="a-type">
+            <button data-type="ACHAT" class="actif">Achat fournisseur</button>
+            <button data-type="RACHAT">Rachat à un voyageur</button>
+          </div>
+          <div class="ligne-champs">
+            <div class="champ large">
+              <label for="a-produit">Produit</label>
+              <select id="a-produit"></select>
+            </div>
+            <div class="champ">
+              <label for="a-qte">Quantité</label>
+              <input id="a-qte" type="number" min="1" value="1">
+            </div>
+            <div class="champ">
+              <label for="a-prix">Prix unitaire</label>
+              <input id="a-prix" type="number" min="0" step="0.01">
+            </div>
+            <div class="champ" style="flex:0 0 auto">
+              <button class="bouton fantome" id="a-ajouter">+ Ajouter</button>
+            </div>
+          </div>
+          <div class="discret" id="a-info" style="margin-top:6px"></div>
+          <div class="panier"><table><tbody id="a-panier"></tbody></table></div>
+          <div class="champ">
+            <label for="a-tiers">Fournisseur / vendeur (facultatif)</label>
+            <input id="a-tiers" placeholder="Ex. : Guilde des chasseurs de Sombreflot…">
+          </div>
+          <div class="total"><span class="titre">Total à débourser</span><span class="chiffre" id="a-total">0</span></div>
+          <button class="bouton plein" id="a-valider">Enregistrer l'entrée en réserve</button>
+        </div>
+        <div class="page">
+          <h2>Laboratoire</h2>
+          <div class="champ">
+            <label for="f-potion">Recette</label>
+            <select id="f-potion"></select>
+          </div>
+          <div class="effets-produit" id="f-effets" hidden></div>
+          <h3>Ingrédients requis (par unité)</h3>
+          <ul class="recette" id="f-recette"></ul>
+          <div class="ligne-champs">
+            <div class="champ">
+              <label for="f-qte">Nombre à préparer</label>
+              <input id="f-qte" type="number" min="1" value="1">
+            </div>
+            <div class="champ" style="flex:0 0 auto">
+              <button class="bouton vert" id="f-valider">Lancer la préparation</button>
+            </div>
+          </div>
+          <div class="labo-bilan">
+            <div class="chaudron" id="f-chaudron">⚗</div>
+            <div class="capacite">
+              <span class="titre discret" style="font-size:.75rem">Réalisable avec la réserve actuelle</span>
+              <span class="chiffre" id="f-max">0</span>
+            </div>
+            <div class="discret" id="f-limite"></div>
+            <table style="margin-top:12px"><tbody id="f-cout"></tbody></table>
+          </div>
+        </div>
+        <div class="page">
+          <h2>À récolter ou racheter</h2>
+          <div class="tableau-wrap"><table><tbody id="alertes"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== RÉSERVE (stock) ====== -->
+    <section class="vue" id="vue-reserve">
+      <div class="page">
+        <div class="entete-page">
+          <h2>Réserve de l'officine</h2>
+          <div class="r-outils">
+          <input class="recherche" id="r-recherche" placeholder="Chercher un produit…">
+          <button class="bouton fantome petit" id="r-capture" title="Lire une capture d'écran de l'inventaire (F12) et mettre les stocks à jour">📷 Depuis une capture</button>
+          <button class="bouton petit" id="r-ajouter">+ Nouveau produit</button>
+        </div>
+        </div>
+        <div class="bascule" id="r-filtre">
+          <button data-cat="" class="actif">Tout</button>
+          <button data-cat="Potion">Potions</button>
+          <button data-cat="Alcool">Alcools</button>
+          <button data-cat="Spécial">Spéciaux</button>
+          <button data-cat="Ingrédient">Ingrédients</button>
+          <button data-cat="Plantes">Plantes</button>
+          <button data-cat="Champignons">Champignons</button>
+          <button data-cat="Animaux &amp; monstres">Animaux</button>
+          <button data-cat="Manque">En manque</button>
+        </div>
+        <div class="tableau-wrap">
+          <table>
+            <thead><tr><th>Produit</th><th>Famille</th><th class="num">Prix vente</th><th class="num">Prix achat</th><th class="num">Stock</th><th>Demande</th><th></th></tr></thead>
+            <tbody id="r-table"></tbody>
+          </table>
+        </div>
+        <p class="discret" style="margin-bottom:0">Cliquez sur un prix ou un stock pour le modifier : il est enregistré dès que vous validez (Entrée) ou quittez la case, Échap pour annuler. La demande se choisit dans son menu. Les nouveaux produits et recettes se gèrent dans le Google Sheets « Base ».</p>
+      </div>
+    </section>
+
+    <!-- ====== TRÉSOR ====== -->
+    <section class="vue" id="vue-tresor">
+      <div class="cartes cartes-tresor" id="t-cartes"></div>
+      <div class="grille-tresor">
+        <div class="page">
+          <h2>Compagnons de l'officine</h2>
+          <div class="tableau-wrap">
+                <table>
+                  <thead><tr><th>Nom</th><th>Rôle</th><th class="num">Ventes</th><th class="num">Potions</th><th class="num">Base</th><th class="num">Prime</th><th class="num">Salaire</th></tr></thead>
+                  <tbody id="t-employes"></tbody>
+                </table>
+              </div>
+          <p class="discret" style="margin-bottom:0" id="t-regle"></p>
+        </div>
+        <div class="page" id="pr-page">
+          <h2>Prime de la semaine</h2>
+          <div class="ligne-champs">
+            <div class="champ large"><label for="pr-curseur">Part du bénéfice versée en prime</label><input id="pr-curseur" type="range" min="0" max="100" step="1"></div>
+            <div class="champ pr-champ-taux"><label for="pr-taux">%</label><input id="pr-taux" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+            <div class="champ intendant-seul" style="flex:0 0 auto"><button class="bouton" id="pr-appliquer">Appliquer</button></div>
+          </div>
+          <ul class="cs-lignes" id="pr-lignes"></ul>
+          <div class="cs-net"><span class="titre">Prime par compagnon</span><span class="chiffre" id="pr-part">–</span></div>
+          <p class="discret petit-texte" id="pr-note" style="margin:10px 0 0"></p>
+        </div>
+      </div>
+      <div class="grille-tresor grille-tresor-gestion">
+        <div class="page">
+          <h2>Dépenses</h2>
+          <div class="ligne-champs">
+                  <div class="champ large">
+                    <label for="d-libelle">Motif</label>
+                    <input id="d-libelle" list="d-suggestions" placeholder="Achat divers, vol…">
+                    <datalist id="d-suggestions">
+                      <option value="Achat divers"><option value="Vol"><option value="Location de coffre"><option value="Matériel">
+                    </datalist>
+                  </div>
+                  <div class="champ">
+                    <label for="d-montant">Montant</label>
+                    <input id="d-montant" type="number" min="0" step="1">
+                  </div>
+                  <div class="champ" style="flex:0 0 auto">
+                    <button class="bouton fantome" id="d-ajouter">+ Noter</button>
+                  </div>
+                </div>
+                <div class="tableau-wrap" style="margin-top:12px"><table><tbody id="d-liste"></tbody></table></div>
+        </div>
+        <div class="pile-tresor intendant-seul">
+          <div class="page">
+            <h2>Ajuster le coffre</h2>
+            <p class="discret">D'après le registre, le coffre contient <b id="aj-actuel">–</b>. Indiquez le montant réellement présent : l'écart est noté, sans changer le bénéfice de la semaine.</p>
+                <div class="ligne-champs">
+                  <div class="champ"><label for="aj-montant">Montant réel</label><input id="aj-montant" type="number" step="1" inputmode="numeric"></div>
+                  <div class="champ large"><label for="aj-motif">Motif</label><input id="aj-motif" maxlength="120" placeholder="Ex. : recomptage, vol, apport…"></div>
+                  <div class="champ" style="flex:0 0 auto"><button class="bouton" id="aj-valider">Ajuster</button></div>
+                </div>
+                <div class="discret petit-texte" id="aj-ecart" style="margin-top:6px"></div>
+                <h3 style="margin-top:14px">Derniers ajustements</h3>
+                <div class="tableau-wrap" style="margin-top:6px"><table><tbody id="aj-liste"></tbody></table></div>
+          </div>
+          <div class="page">
+            <h2>Fin de semaine</h2>
+            <p class="discret">La clôture fige le bilan de la semaine dans les Chroniques, verse les salaires dans le calcul et ouvre la semaine suivante. Cette action ne peut pas être annulée.</p>
+            <button class="bouton plein" id="t-cloturer">Clore la semaine</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== MISSIONS & CONTRATS ====== -->
+    <section class="vue" id="vue-missions">
+      <div class="grille-2-1">
+        <div class="page">
+          <div class="entete-page">
+            <h2>Tableau des missions</h2>
+            <div class="bascule" id="m-filtre" style="margin:0">
+              <button data-f="" class="actif">Toutes</button>
+              <button data-f="ouvertes">À faire</button>
+              <button data-f="miennes">Les miennes</button>
+              <button data-f="Fait">Faites</button>
+            </div>
+          </div>
+          <div id="m-liste"></div>
+          <h3 style="margin-top:18px">Nouvelle mission</h3>
+          <div class="ligne-champs" style="margin-top:8px">
+            <div class="champ">
+              <label for="m-categorie">Catégorie</label>
+              <input id="m-categorie" list="m-categories" placeholder="Récolter…">
+              <datalist id="m-categories"></datalist>
+            </div>
+            <div class="champ large">
+              <label for="m-titre">Mission</label>
+              <input id="m-titre" placeholder="Ex. : Livrer 20 bières à la taverne">
+            </div>
+            <div class="champ">
+              <label for="m-assigne">Pour</label>
+              <select id="m-assigne"></select>
+            </div>
+            <div class="champ" style="flex:0 0 auto">
+              <button class="bouton fantome" id="m-ajouter">+ Ajouter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="page">
+          <h2>Contrats</h2>
+          <div id="k-liste"></div>
+          <h3 style="margin-top:18px">Nouveau contrat</h3>
+          <div class="ligne-champs" style="margin-top:8px">
+            <div class="champ">
+              <label for="k-type">Type</label>
+              <select id="k-type"><option>Vente</option><option>Fournisseur</option></select>
+            </div>
+            <div class="champ large">
+              <label for="k-nom">Avec</label>
+              <input id="k-nom" list="v-clients" placeholder="Nom du client ou fournisseur">
+            </div>
+          </div>
+          <div class="ligne-champs" style="margin-top:10px">
+            <div class="champ large">
+              <label for="k-demande">Demande</label>
+              <input id="k-demande" placeholder="Ex. : 30 potions de soin par semaine">
+            </div>
+            <div class="champ">
+              <label for="k-prix">Prix convenu</label>
+              <input id="k-prix" placeholder="Ex. : 400">
+            </div>
+            <div class="champ" style="flex:0 0 auto">
+              <button class="bouton fantome" id="k-ajouter">+ Ajouter</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== CLIENTÈLE ====== -->
+    <section class="vue" id="vue-clientele">
+      <!-- ====== COMMANDES ====== -->
+      <div class="grille-comptoir" id="cmd-zone">
+        <div class="page" id="cmd-form">
+          <h2 id="cmd-titre">Nouvelle commande</h2>
+          <div class="ligne-champs">
+            <div class="champ large">
+              <label for="cmd-client">Client</label>
+              <input id="cmd-client" list="cmd-clients" autocomplete="off" placeholder="Nom du client">
+              <datalist id="cmd-clients"></datalist>
+            </div>
+            <div class="champ large">
+              <label for="cmd-lieu">Lieu de livraison</label>
+              <input id="cmd-lieu" placeholder="Ex. : Taverne de la Porte Nocturne">
+            </div>
+          </div>
+          <div class="ligne-champs">
+            <div class="champ large">
+              <label for="cmd-produit">Produit</label>
+              <select id="cmd-produit"></select>
+            </div>
+            <div class="champ">
+              <label for="cmd-qte">Quantité</label>
+              <input id="cmd-qte" type="number" min="1" step="1" value="1">
+            </div>
+            <div class="champ">
+              <label for="cmd-prix">Prix unitaire</label>
+              <input id="cmd-prix" type="number" min="0" step="0.01">
+            </div>
+            <div class="champ" style="flex:0 0 auto">
+              <button class="bouton fantome" id="cmd-ajouter">+ Ajouter</button>
+            </div>
+          </div>
+          <div class="panier"><table><tbody id="cmd-panier"></tbody></table></div>
+          <div class="ligne-champs">
+            <div class="champ">
+              <label for="cmd-remise">Réduction (%)</label>
+              <input id="cmd-remise" type="number" min="0" max="100" step="1" value="0">
+            </div>
+            <div class="champ">
+              <label for="cmd-date">Date de livraison</label>
+              <input id="cmd-date" type="date">
+            </div>
+            <div class="champ">
+              <label for="cmd-heure">Heure</label>
+              <input id="cmd-heure" type="time">
+            </div>
+          </div>
+          <div class="champ">
+            <label for="cmd-note">Note (facultatif)</label>
+            <input id="cmd-note" placeholder="Ex. : livrer à l'arrière, payer à la livraison…">
+          </div>
+          <div class="discret petit-texte" id="cmd-detail-total"></div>
+          <div class="total"><span class="titre">Total de la commande</span><span class="chiffre" id="cmd-total">0</span></div>
+          <div class="cmd-boutons">
+            <button class="bouton fantome" id="cmd-devis">Devis (.jpeg)</button>
+            <button class="bouton fantome" id="cmd-annuler-edition" hidden>Annuler la modification</button>
+            <button class="bouton vert" id="cmd-enregistrer">Enregistrer la commande</button>
+          </div>
+        </div>
+        <div class="page">
+          <h2>Commandes en cours</h2>
+          <div id="cmd-liste"></div>
+        </div>
+      </div>
+
+      <div class="grille-2-1" style="margin-top:20px">
+        <div class="page">
+          <div class="entete-page">
+            <h2>Carnet de clientèle</h2>
+            <input class="recherche" id="cl-recherche" placeholder="Chercher un client…">
+          </div>
+          <div class="tableau-wrap">
+            <table>
+              <thead><tr><th>Client</th><th>Type</th><th class="num">Remise</th><th class="num">Achats</th><th class="num">Visites</th><th>Dernière visite</th><th></th></tr></thead>
+              <tbody id="cl-table"></tbody>
+            </table>
+          </div>
+          <p class="discret" style="margin-bottom:0">La remise est appliquée automatiquement au Comptoir quand on choisit le client. Les achats et visites sont comptés d'après les ventes enregistrées à son nom.</p>
+        </div>
+        <div>
+          <div class="page">
+            <h2 id="cl-titre-form">Nouveau client</h2>
+            <div class="champ">
+              <label for="cl-nom">Nom</label>
+              <input id="cl-nom" placeholder="Ex. : Capitaine de la garde">
+            </div>
+            <div class="ligne-champs">
+              <div class="champ">
+                <label for="cl-type">Type</label>
+                <input id="cl-type" list="cl-types" placeholder="Taverne, Guilde…">
+                <datalist id="cl-types"><option value="Taverne"><option value="Guilde"><option value="Garde"><option value="Marchand"><option value="Aventurier"><option value="Particulier"></datalist>
+              </div>
+              <div class="champ">
+                <label for="cl-remise">Remise (%)</label>
+                <input id="cl-remise" type="number" min="0" max="100" step="1" value="0">
+              </div>
+            </div>
+            <div class="champ" style="margin-top:12px">
+              <label for="cl-note">Note</label>
+              <input id="cl-note" placeholder="Préférences, habitudes…">
+            </div>
+            <div class="ligne-champs">
+              <button class="bouton" id="cl-enregistrer">Inscrire au carnet</button>
+              <button class="bouton fantome" id="cl-annuler" style="display:none">Annuler</button>
+            </div>
+          </div>
+          <div class="page">
+            <h2>Clients non inscrits</h2>
+            <div class="tableau-wrap"><table><tbody id="cl-inconnus"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+      <div class="page" style="margin-top:20px">
+        <h2>Commandes livrées (archives)</h2>
+        <div class="tableau-wrap"><table>
+          <thead><tr><th>Livrée le</th><th>Client</th><th>Lieu</th><th>Détail</th><th class="num">Total</th><th>Par</th><th></th></tr></thead>
+          <tbody id="cmd-archives"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ====== STATISTIQUES ====== -->
+    <section class="vue" id="vue-stats">
+      <div class="bascule" id="s-periode">
+        <button data-p="semaine" class="actif">Cette semaine</button>
+        <button data-p="tout">Depuis le début</button>
+      </div>
+      <div class="cartes" id="s-cartes"></div>
+      <div class="grille">
+        <div class="page"><h2>Coffre au fil des semaines</h2><div class="graphique" id="s-coffre"></div></div>
+        <div class="page"><h2>Ventes par semaine</h2><div class="graphique" id="s-ventes"></div></div>
+      </div>
+      <div class="grille" style="margin-top:20px">
+        <div class="page"><h2>Produits les plus vendus</h2><div id="s-produits"></div></div>
+        <div class="page"><h2>Meilleurs clients</h2><div id="s-clients"></div></div>
+      </div>
+      <div class="page" style="margin-top:20px">
+        <div class="entete-page">
+          <h2>Compagnons</h2>
+          <button class="bouton fantome petit" id="cp-nouveau">+ Nouveau compagnon</button>
+        </div>
+        <div class="tableau-wrap">
+          <table>
+            <thead><tr><th>Nom</th><th class="num">Ventes</th><th class="num">Nb de ventes</th><th class="num">Panier moyen</th><th class="num">Potions préparées</th><th></th></tr></thead>
+            <tbody id="s-vendeurs"></tbody>
+          </table>
+        </div>
+        <div class="formulaire-compagnon" id="cp-form" hidden>
+          <h3 id="cp-titre">Nouveau compagnon</h3>
+          <div class="ligne-champs">
+            <div class="champ"><label for="cp-nom">Nom</label><input id="cp-nom" placeholder="Ex. : Ysolda" maxlength="40"></div>
+            <div class="champ"><label for="cp-role">Rôle</label><input id="cp-role" placeholder="Ex. : Herboriste" maxlength="40"></div>
+            <div class="champ"><label for="cp-salaire">Salaire de base</label><input id="cp-salaire" type="number" min="0" step="1" value="0"></div>
+            <div class="champ"><label for="cp-citoyennete">Citoyenneté (par semaine)</label><input id="cp-citoyennete" type="number" min="0" step="1" value="0"></div>
+            <div class="champ"><label for="cp-grade">Grade</label><select id="cp-grade"><option>Salarié</option><option>Intendant</option></select></div>
+            <div class="champ"><label for="cp-mdp">Mot de passe</label><input id="cp-mdp" type="text" autocomplete="off" spellcheck="false" maxlength="60"></div>
+          </div>
+          <div class="ligne-champs" style="margin-top:12px">
+            <button class="bouton" id="cp-enregistrer">Ajouter</button>
+            <button class="bouton fantome" id="cp-annuler">Annuler</button>
+          </div>
+        </div>
+      </div>
+    <div class="page intendant-seul" style="margin-top:20px">
+      <div class="entete-page">
+        <h2>Charges &amp; taxe</h2>
+        <span class="discret petit-texte">S'applique à la semaine en cours et aux suivantes</span>
+      </div>
+      <div class="ligne-champs">
+        <div class="champ"><label for="pf-loyer">Loyer (par semaine)</label><input id="pf-loyer" type="number" min="0" step="1"></div>
+        <div class="champ"><label for="pf-taxe">Taxe (%)</label><input id="pf-taxe" type="number" min="0" max="100" step="1"></div>
+        <div class="champ"><label for="pf-citoyennete">Citoyenneté (par compagnon et par semaine)</label><input id="pf-citoyennete" type="number" min="0" step="1"></div>
+        <div class="champ" style="flex:0 0 auto"><button class="bouton" id="pf-enregistrer">Enregistrer</button></div>
+      </div>
+      <p class="discret petit-texte" id="pf-note" style="margin-top:8px"></p>
+    </div>
+    <div class="page" style="margin-top:20px">
+      <div class="entete-page">
+        <h2>Détail d'une semaine</h2>
+        <div class="filtres-detail">
+          <select id="d-semaine" aria-label="Semaine à afficher"></select>
+          <select id="d-employe" aria-label="Filtrer par vendeur"><option value="">Tous les vendeurs</option></select>
+          <button class="bouton fantome petit" id="d-jpeg" title="Télécharger le bilan de la semaine en image">⤓ Bilan .jpeg</button>
+        </div>
+      </div>
+      <div id="d-resume"></div>
+      <div id="d-jours"></div>
+    </div>
+    </section>
+
+    <!-- ====== CHRONIQUES ====== -->
+    <section class="vue" id="vue-chroniques">
+      <div class="page">
+        <h2>Derniers mouvements</h2>
+        <div class="tableau-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Produit</th><th class="num">Qté</th><th class="num">Montant</th><th>Par</th><th>Tiers / note</th><th></th></tr></thead>
+            <tbody id="c-journal"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="page">
+        <h2>Semaines passées</h2>
+        <div class="tableau-wrap">
+          <table>
+            <thead><tr><th>Sem.</th><th>Période</th><th class="num">Ventes</th><th class="num">Brut</th><th class="num">Charges</th><th class="num">Salaires</th><th class="num">Taxe</th><th class="num">Solde</th></tr></thead>
+            <tbody id="c-semaines"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modale-produit" class="modale" hidden role="dialog" aria-modal="true" aria-labelledby="mp-titre">
+  <div class="modale-boite modale-produit">
+    <h3 id="mp-titre">Nouveau produit</h3>
+    <div class="mp-grille">
+      <div class="champ mp-large"><label for="mp-nom">Nom</label><input id="mp-nom" maxlength="80" placeholder="Ex. : Potion de soin"></div>
+      <div class="champ"><label for="mp-icone">Icône (emoji)</label><input id="mp-icone" maxlength="8" placeholder="❤️"></div>
+      <div class="champ"><label for="mp-categorie">Catégorie</label><input id="mp-categorie" list="mp-categories" placeholder="Potion, Ingrédient…"><datalist id="mp-categories"></datalist></div>
+      <div class="champ"><label for="mp-famille">Famille</label><input id="mp-famille" list="mp-familles" placeholder="Soin, Plantes…"><datalist id="mp-familles"></datalist></div>
+      <div class="champ"><label for="mp-seuil">Seuil d'alerte</label><input id="mp-seuil" type="number" min="0" step="1"></div>
+      <div class="champ"><label for="mp-vente">Prix de vente</label><input id="mp-vente" type="number" min="0" step="0.01"></div>
+      <div class="champ"><label for="mp-achat">Prix d'achat</label><input id="mp-achat" type="number" min="0" step="0.01"></div>
+      <label class="mp-case"><input type="checkbox" id="mp-rachete"> Marqué « on rachète »</label>
+      <div class="champ mp-large"><label for="mp-effets">Effets / notes</label><textarea id="mp-effets" rows="4" placeholder="Ex. : Rend 25 points de santé en 10 secondes…"></textarea></div>
+    </div>
+    <div id="mp-bloc-recette">
+      <h4>Recette <span class="discret petit-texte">— quantités pour 1 unité préparée</span></h4>
+      <div id="mp-recette"></div>
+      <button type="button" class="bouton fantome petit" id="mp-ajout-ingredient">+ Ingrédient</button>
+    </div>
+    <p class="discret petit-texte">Le stock se corrige directement dans le tableau de la Réserve.</p>
+    <div class="mf-boutons">
+      <button class="bouton danger" id="mp-supprimer">Supprimer</button>
+      <button class="bouton fantome" id="mp-fermer">Annuler</button>
+      <button class="bouton" id="mp-enregistrer">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div id="modale-capture" class="modale" hidden role="dialog" aria-modal="true" aria-labelledby="mc-titre">
+  <div class="modale-boite modale-capture">
+    <h3 id="mc-titre">Mettre la réserve à jour depuis une capture</h3>
+    <p class="discret petit-texte">Captures de l'inventaire ou d'un coffre prises avec <b>F12</b>, en 16:9. Faites défiler la liste en gardant 2 ou 3 lignes communes entre deux captures : elles ne sont comptées qu'une fois. Les images sont lues dans votre navigateur, rien n'est envoyé.</p>
+    <label class="mc-zone" id="mc-zone">
+      <input type="file" id="mc-fichiers" multiple accept="image/*">
+      <strong>Glissez vos captures ici</strong><span>ou cliquez pour les choisir</span>
+    </label>
+    <ul class="mc-liste" id="mc-liste"></ul>
+    <div class="bascule" id="mc-mode">
+      <button type="button" data-mode="remplacer" class="actif" title="Le stock de chaque produit lu devient la quantité vue sur les captures">Stock = quantité vue</button>
+      <button type="button" data-mode="ajouter" title="La quantité vue s'ajoute au stock actuel (ex. : un coffre qu'on verse dans la réserve)">Ajouter au stock</button>
+    </div>
+    <p class="discret petit-texte" id="mc-aide-mode"></p>
+    <div class="mf-boutons">
+      <button type="button" class="bouton fantome" id="mc-fermer">Fermer</button>
+      <button type="button" class="bouton" id="mc-lire" disabled>Lire les captures</button>
+    </div>
+    <div id="mc-progression" hidden><div class="mc-barre"><i id="mc-barre"></i></div><p class="discret petit-texte" id="mc-statut"></p></div>
+    <div id="mc-resultat" hidden>
+      <div class="tableau-wrap">
+        <table>
+          <thead><tr><th></th><th>Lu sur la capture</th><th class="num">Qté</th><th>Produit de la réserve</th><th class="num">Stock</th></tr></thead>
+          <tbody id="mc-table"></tbody>
+        </table>
+      </div>
+      <p class="discret petit-texte" id="mc-resume"></p>
+      <div class="mf-boutons"><button type="button" class="bouton vert" id="mc-appliquer">Appliquer</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="modale-mouvement" class="modale" hidden role="dialog" aria-modal="true" aria-labelledby="mm-titre">
+    <div class="modale-boite modale-large">
+      <h3 id="mm-titre">Modifier le mouvement</h3>
+      <p class="discret" id="mm-resume"></p>
+      <div class="mm-champs">
+        <div class="champ" id="mm-bloc-qte"><label for="mm-qte">Quantité</label><input id="mm-qte" type="number" min="1" step="1"></div>
+        <div class="champ" id="mm-bloc-pu"><label for="mm-pu">Prix unitaire</label><input id="mm-pu" type="number" min="0" step="0.01"></div>
+        <div class="champ" id="mm-bloc-montant"><label for="mm-montant">Montant</label><input id="mm-montant" type="number" min="0" step="0.01"></div>
+        <div class="champ"><label for="mm-par">Par</label><select id="mm-par"></select></div>
+        <div class="champ"><label for="mm-tiers">Client / fournisseur</label><input id="mm-tiers"></div>
+        <div class="champ"><label for="mm-note">Note</label><input id="mm-note"></div>
+      </div>
+      <p class="discret petit-texte" id="mm-total"></p>
+      <div class="mf-boutons">
+        <button class="bouton vert" id="mm-enregistrer">Enregistrer</button>
+        <button class="bouton fantome" id="mm-fermer">Fermer</button>
+      </div>
+    </div>
+  </div>
+  <div id="modale-facture" class="modale" hidden role="dialog" aria-modal="true" aria-labelledby="mf-titre">
+    <div class="modale-boite">
+      <h3 id="mf-titre">Sceller la vente</h3>
+      <p class="discret" id="mf-resume"></p>
+      <p class="mf-question">Voulez-vous une facture ?</p>
+      <div class="mf-boutons">
+        <button class="bouton vert" id="mf-oui">Oui</button>
+        <button class="bouton" id="mf-non">Non</button>
+        <button class="bouton fantome" id="mf-annuler">Annuler</button>
+      </div>
+    </div>
+  </div>
+  <div id="modale-connexion" class="modale" hidden role="dialog" aria-modal="true" aria-labelledby="cx-titre">
+    <form class="modale-boite modale-connexion" id="cx-form" novalidate>
+      <h3 id="cx-titre">Entrer dans l'officine</h3>
+      <p class="discret">Réservé aux compagnons de l'officine.</p>
+      <div class="champ"><label for="cx-nom">Nom</label><select id="cx-nom" autocomplete="username"><option value="">Chargement…</option></select></div>
+      <div class="champ"><label for="cx-mdp">Mot de passe</label><input id="cx-mdp" type="password" autocomplete="current-password"></div>
+      <p class="petit-texte" id="cx-erreur" role="alert"></p>
+      <div class="mf-boutons">
+        <button type="button" class="bouton fantome" id="cx-fermer">Annuler</button>
+        <button type="submit" class="bouton vert" id="cx-valider">Se connecter</button>
+      </div>
+    </form>
+  </div>
+  <div id="voile"><div><div class="chaudron">⚗</div><p id="voile-texte">Le chaudron frémit…</p></div></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="infobulle" role="tooltip"></div>
+
+  <script>
+  /* Téléphone : chaque cellule reçoit le nom de sa colonne (affiché quand les tableaux passent en fiches) */
+  (function () {
+    function etiqueter(table) {
+      if (!table.tHead || !table.tHead.rows.length) return;
+      table.classList.add('table-cartes');
+      var noms = [], ths = table.tHead.rows[0].cells;
+      for (var i = 0; i < ths.length; i++) for (var k = 0; k < (ths[i].colSpan || 1); k++) noms.push(ths[i].textContent.trim());
+      for (var b = 0; b < table.tBodies.length; b++) {
+        var lignes = table.tBodies[b].rows;
+        for (var r = 0; r < lignes.length; r++) {
+          var col = 0, cellules = lignes[r].cells;
+          for (var c = 0; c < cellules.length; c++) {
+            if (!cellules[c].hasAttribute('data-label')) cellules[c].setAttribute('data-label', noms[col] || '');
+            col += cellules[c].colSpan || 1;
+          }
+        }
+      }
+    }
+    function tout() { document.querySelectorAll('.tableau-wrap table').forEach(etiqueter); }
+    var attente = null;
+    new MutationObserver(function () {
+      if (!attente) attente = requestAnimationFrame(function () { attente = null; tout(); });
+    }).observe(document.body, { childList: true, subtree: true });
+    tout();
+  })();
+</script>
+<script src="config.js?v=mxgupygv"></script>
+<script src="serveur.js"></script>
+<script src="app.js?v=mxgupygv"></script>
+</body>
+</html>
